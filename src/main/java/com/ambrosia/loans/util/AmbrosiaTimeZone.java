@@ -19,7 +19,8 @@ import org.jetbrains.annotations.NotNull;
 public class AmbrosiaTimeZone {
 
     private static final ZoneId TIME_ZONE_ID = ZoneId.of("America/Los_Angeles");
-    private static final DateTimeFormatter DATE_FORMATTER = createDateFormatters("MM/dd/yy").get(0);
+    private static final DateTimeFormatter SHORT_YEAR_DATE_FORMATTER = createDateFormatters("MM/dd/yy").get(0);
+    private static final DateTimeFormatter LONG_YEAR_DATE_FORMATTER = createDateFormatters("MM/dd/yyyy").get(0);
     private static final List<DateTimeFormatter> DATE_PARSERS = new ArrayList<>();
     private static final ReadWriteLock YEAR_WRITE_LOCK = new ReentrantReadWriteLock();
     private static Instant yearReset = Instant.MIN;
@@ -102,6 +103,11 @@ public class AmbrosiaTimeZone {
     }
 
     public static String formatSimple(Instant date) {
-        return DATE_FORMATTER.format(date);
+        return formatSimple(date, false);
+    }
+
+    public static String formatSimple(Instant date, boolean longYear) {
+        if (longYear) return LONG_YEAR_DATE_FORMATTER.format(date);
+        return SHORT_YEAR_DATE_FORMATTER.format(date);
     }
 }

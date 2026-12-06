@@ -1,13 +1,19 @@
 package com.ambrosia.loans.database.config;
 
+import apple.utilities.util.Pretty;
+import com.ambrosia.loans.Ambrosia;
 import com.ambrosia.loans.database.config.ConfigApi.ConfigQueryApi;
+import com.ambrosia.loans.database.config.model.DConfig;
 import com.ambrosia.loans.database.config.model.DConfigType;
 import com.ambrosia.loans.database.entity.actor.UserActor;
 import com.ambrosia.loans.discord.system.log.DiscordLog;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public final class AppConfigMeta<T> {
 
@@ -77,9 +83,9 @@ public final class AppConfigMeta<T> {
         String allConfigNamesPoints = buildPoints(1, allConfigNames).trim();
         List<String> newNameBold = List.of("**%s**".formatted(name));
         String newConfig = buildPoints(1, newNameBold).trim();
-        String footer = allConfigNamesPoints + "\n" + newConfig;
+        String bodyFooter = allConfigNamesPoints + "\n" + newConfig;
 
-        log(actor, header, points, footer);
+        log(actor, header, points, bodyFooter, "");
     }
 
     public void logUpdateType(UserActor actor, DConfigType oldConfigType) {
@@ -87,20 +93,49 @@ public final class AppConfigMeta<T> {
         if (!configTypeName.equals(oldConfigType.getName())) {
             changes.add(change("name", oldConfigType.getName(), configTypeName));
         } else if (!configTypeDescription.equals(oldConfigType.getDescription())) {
-            changes.add(change("description", oldConfigType.getName(), configTypeName));
+            changes.add(change("description", oldConfigType.getDescription(), configTypeDescription));
         }
-        log(actor, "Updating config file:", changes, "");
+        // delay here is a hack to make logUpdateType to be logged after logCreateConfig most of the time.
+        // It's unimportant for it to be perfectly accurate.
+        log(actor, "Updating config file:", changes, "", "", Duration.ofSeconds(3));
     }
 
-    public void logCreateConfig(UserActor actor) {
+    public void logCreateConfig(UserActor actor, DConfig config) {
         List<String> points = List.of("Contents: ...");
-        log(actor, "Populating config file contents:", points, "");
+        String comments = comments(actor, config);
+        log(actor, "Populating config file contents:", points, "", comments);
     }
 
-    private void log(UserActor actor, String header, List<String> points, String footer) {
+    public void logSchemaUpdate(UserActor actor, DConfig config) {
+        List<String> points = List.of("Contents: ...");
+        String comments = comments(actor, config);
+        log(actor, "Updating schema:", points, "", comments);
+    }
+
+    public void logUpdate(UserActor actor, DConfig config) {
+        List<String> points = List.of("Contents: ...");
+        String comments = comments(actor, config);
+        log(actor, "Updating config file contents:", points, "", comments);
+    }
+
+    private void log(UserActor actor, String header, List<String> points, String bodyFooter, String comments) {
+        log(actor, header, points, bodyFooter, comments, null);
+    }
+
+    private void log(UserActor actor, String header, List<String> points, String bodyFooter, String comments,
+        @Nullable Duration delay) {
         String body = buildPoints(0, points);
-        String msg = String.join("\n", header, body, footer).trim();
-        DiscordLog.configFile(actor, this.configTypeName, msg);
+
+        int lengthRemainingForBody = MessageEmbed.DESCRIPTION_MAX_LENGTH;
+        lengthRemainingForBody -= header.length() - bodyFooter.length() - comments.length();
+        lengthRemainingForBody -= 4;
+        body = Pretty.truncate(body, lengthRemainingForBody);
+
+        String msg = String.join("\n", header, body, bodyFooter, "", comments).trim();
+
+        Runnable log = () -> DiscordLog.configFile(actor, this.configTypeName, msg);
+        if (delay == null) log.run();
+        else Ambrosia.get().schedule(log, delay);
     }
 
     @NotNull
@@ -118,5 +153,29 @@ public final class AppConfigMeta<T> {
                 .append('\n');
         }
         return msg.toString();
+    }
+
+    private String comments(UserActor actor, DConfig config) {
+        String systemComment = config.getSystemComment();
+        StringBuilder commentSection = new StringBuilder();
+        if (systemComment != null) {
+            commentSection.append(systemComment);
+            commentSection.append("\n");
+        }
+
+        String userComment = config.getUserComment();
+        if (userComment != null) {
+            String actorName = actor.getName();
+            if (actorName != null) commentSection.append("%s: ".formatted(actorName));
+            commentSection.append(userComment);
+            commentSection.append("\n");
+        }
+
+        String discordMsgReference = config.getDiscordMsgReference();
+        if (discordMsgReference != null) {
+            commentSection.append("Reference(s): ").append(discordMsgReference);
+            commentSection.append("\n");
+        }
+        return commentSection.toString().trim();
     }
 }

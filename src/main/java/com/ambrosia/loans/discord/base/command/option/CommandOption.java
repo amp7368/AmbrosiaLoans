@@ -14,6 +14,7 @@ import com.ambrosia.loans.database.account.withdrawal.WithdrawalApi.WithdrawalQu
 import com.ambrosia.loans.database.alter.AlterRecordApi.AlterQueryApi;
 import com.ambrosia.loans.database.alter.change.DAlterChange;
 import com.ambrosia.loans.database.alter.type.AlterCreateType;
+import com.ambrosia.loans.database.config.todo.DToDoConfig.ToDoPriority;
 import com.ambrosia.loans.database.entity.client.ClientApi.ClientQueryApi;
 import com.ambrosia.loans.database.entity.client.DClient;
 import com.ambrosia.loans.database.entity.staff.DStaffConductor;
@@ -118,15 +119,28 @@ public interface CommandOption<R> {
     // comments
     CommandOption<String> COMMENT = basic("comment", "The comment you want to make", OptionType.STRING,
         OptionMapping::getAsString);
-    // config
+
+    // >>> CONFIG
+    CommandOption<String> UPDATE_COMMENT = basic("comment", "A comment about why this change was made", OptionType.STRING,
+        OptionMapping::getAsString);
+    CommandOption<String> UPDATE_DISCORD_REFERENCE = basic("discord_reference",
+        "A discord message link(s) to where this task was talked about", OptionType.STRING, OptionMapping::getAsString);
+    // config TOS
     CommandOption<String> CONFIG_TOS_LINK = basic("link", "The link for this version of the TOS", OptionType.STRING,
         OptionMapping::getAsString);
     CommandOption<String> CONFIG_TOS_VERSION = basic("version", "The version (ie: 'v1.2') for this version of the TOS",
         OptionType.STRING, OptionMapping::getAsString);
+    // config Help List
     CommandOptionMulti<String, HelpCommandListType> HELP_LIST_TYPE = new CommandOptionMapEnum<>("help_list", "The type of help list",
         HelpCommandListType.class, HelpCommandListType.values());
     CommandOptionMulti<String, StopStartAction> STOP_START = new CommandOptionMapEnum<>("action", "Stop or start the action",
         StopStartAction.class, StopStartAction.values());
+    // config TODOList
+    CommandOption<String> CONFIG_TODO_ITEM_DESC = basic("description", "The description of the todo task", OptionType.STRING,
+        OptionMapping::getAsString);
+    CommandOptionMapEnum<ToDoPriority> CONFIG_TODO_ITEM_PRIORITY = new CommandOptionMapEnum<>("priority", "The task priority",
+        ToDoPriority.class, ToDoPriority.values());
+    // <<<
 
     // misc
     CommandOption<String> SEND_CLIENT_MESSAGE = basic("message", "The message to send to the client",

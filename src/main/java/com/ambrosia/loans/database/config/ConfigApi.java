@@ -6,6 +6,7 @@ import com.ambrosia.loans.database.config.model.DConfig;
 import com.ambrosia.loans.database.config.model.DConfigType;
 import com.ambrosia.loans.database.config.model.query.QDConfig;
 import com.ambrosia.loans.database.config.model.query.QDConfigType;
+import com.ambrosia.loans.database.config.todo.DToDoConfig;
 import com.ambrosia.loans.database.entity.actor.UserActor;
 import com.ambrosia.loans.discord.system.log.DiscordLog;
 import com.ambrosia.loans.discord.system.theme.AmbrosiaAssets.AmbrosiaEmoji;
@@ -17,6 +18,7 @@ import io.ebean.Transaction;
 import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 public record ConfigApi<T>(AppConfigMeta<T> meta) {
 
@@ -31,16 +33,35 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
 
     @Nullable
     public T findData() {
-        DConfig config = findDB();
+        return fromJson(findDB());
+    }
+
+    @Nullable
+    public T fromJson(DConfig config) {
         if (config == null) return null;
         try {
-            return Holder.fromJson(config.getJson(), meta.type());
+            return Holder.fromJson(config.getData(), meta.type());
         } catch (JsonProcessingException e) {
             String configTypeName = config.getConfigType().getName();
             String configId = AmbrosiaEmoji.KEY_ID.spaced(config.getId());
             DiscordLog.errorSystem("%s Config with id %s has invalid JSON".formatted(configTypeName, configId), e, false);
             return null;
         }
+    }
+
+    @Nullable
+    public DConfig update(UserActor actor, DToDoConfig newData, ConfigMessage systemComment, String comment,
+        String discordMsgReference) {
+        DConfig oldConfig = findDB();
+        if (oldConfig == null) return null;
+
+        DConfigType configType = oldConfig.getConfigType();
+        ConfigUpdateType updateType = ConfigUpdateType.UPDATE;
+        JsonNode nextJson = Holder.toJson(newData);
+        DConfig nextConfig = new DConfig(configType, updateType, systemComment, comment, discordMsgReference, nextJson);
+        meta().logUpdate(actor, nextConfig);
+        nextConfig.save();
+        return nextConfig;
     }
 
     public interface ConfigInitApi {
@@ -51,7 +72,7 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
             configType = verifyCurrentConfigType(meta, configType);
 
             DConfig oldConfig = ConfigQueryApi.findCurrentConfig(configType);
-            DConfig newConfig = verifyCurrentConfig(meta, oldConfig, configType);
+            DConfig newConfig = verifyCurrentConfig(api, oldConfig, configType);
 
             try (Transaction transaction = DB.createTransaction()) {
                 // always save configType because sometimes an update will be using the same object reference
@@ -82,13 +103,42 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
         }
 
         @NotNull
-        private static DConfig verifyCurrentConfig(AppConfigMeta<?> meta, DConfig oldConfig, DConfigType configType) {
-            if (oldConfig != null) return oldConfig;
+        private static <T> DConfig verifyCurrentConfig(ConfigApi<T> api, DConfig oldConfig, DConfigType configType) {
+            if (isDataNull(oldConfig))
+                return createFirstConfig(api, configType);
+            return updateIfSchemaUpdate(api, oldConfig, configType);
+        }
 
+        private static boolean isDataNull(DConfig config) {
+            if (config == null) return true;
+            JsonNode data = config.getData();
+            if (data == null) return true;
+            return data.isNull();
+        }
+
+        private static <T> @NonNull DConfig createFirstConfig(ConfigApi<T> api, DConfigType configType) {
+            AppConfigMeta<T> meta = api.meta();
             ConfigUpdateType updateType = ConfigUpdateType.CREATE;
+            String updateMsg = meta.onCreateUpdateMsg();
+            String discordMsgReference = meta.onCreateDiscordMsgReference();
             JsonNode json = Holder.toJson(meta.createConfigData());
-            DConfig config = new DConfig(configType, updateType, meta.onCreateUpdateMsg(), meta.onCreateDiscordMsgReference(), json);
-            meta.logCreateConfig(UserActor.system());
+
+            DConfig config = new DConfig(configType, updateType, ConfigMessage.CREATE, updateMsg, discordMsgReference, json);
+            meta.logCreateConfig(UserActor.system(), config);
+            return config;
+        }
+
+        @NotNull
+        private static <T> DConfig updateIfSchemaUpdate(ConfigApi<T> api, DConfig oldConfig, DConfigType configType) {
+            T data = api.fromJson(oldConfig);
+            JsonNode originalJson = oldConfig.getData();
+            JsonNode reserializedJson = Holder.toJson(data);
+            // JsonNode says it does deep equals, but it doesn't seem to work this way according to #toString
+            if (reserializedJson.toString().equals(originalJson.toString())) return oldConfig;
+            // schema update
+            ConfigUpdateType updateType = ConfigUpdateType.SCHEMA_UPDATE;
+            DConfig config = new DConfig(configType, updateType, ConfigMessage.SCHEMA_UPDATE, null, null, reserializedJson);
+            api.meta().logSchemaUpdate(UserActor.system(), config);
             return config;
         }
     }
@@ -114,6 +164,7 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
             return new QDConfig()
                 .configType.eq(configType)
                 .orderBy().dateEffective.desc()
+                .setMaxRows(1)
                 .findOne();
         }
 
