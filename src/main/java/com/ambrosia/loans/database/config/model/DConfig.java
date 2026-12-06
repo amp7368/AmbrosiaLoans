@@ -1,5 +1,6 @@
 package com.ambrosia.loans.database.config.model;
 
+import com.ambrosia.loans.database.config.ConfigMessage;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.ebean.Model;
 import io.ebean.annotation.DbJson;
@@ -33,20 +34,23 @@ public class DConfig extends Model {
     @Column(nullable = false)
     protected ConfigUpdateType updateType;
     @Column
-    protected String updateMsg;
+    protected String systemComment;
+    @Column
+    protected String userComment;
     @Column
     protected String discordMsgReference;
 
     @DbJson
-    protected JsonNode config;
+    protected JsonNode data;
 
     public DConfig(@NotNull DConfigType configType, @NotNull ConfigUpdateType updateType,
-        String updateMsg, String discordMsgReference, JsonNode config) {
+        ConfigMessage systemComment, String userComment, String discordMsgReference, JsonNode data) {
         this.configType = configType;
         this.updateType = updateType;
-        this.updateMsg = updateMsg;
+        this.systemComment = systemComment.getComment();
+        this.userComment = userComment;
         this.discordMsgReference = discordMsgReference;
-        this.config = config;
+        this.data = data;
     }
 
     public Instant getDateEffective() {
@@ -65,16 +69,20 @@ public class DConfig extends Model {
         return updateType;
     }
 
-    public String getUpdateMsg() {
-        return updateMsg;
+    public String getSystemComment() {
+        return systemComment;
+    }
+
+    public String getUserComment() {
+        return userComment;
     }
 
     public String getDiscordMsgReference() {
         return discordMsgReference;
     }
 
-    public JsonNode getJson() {
-        return config;
+    public JsonNode getData() {
+        return data;
     }
 
 }

@@ -14,6 +14,6 @@ public class StaffTodoCommand extends BaseManagerSubCommandGroup {
 
     @Override
     protected List<DCFSlashSubCommand> getSubCommands() {
-        return List.of(new StaffTodoListCommand());
+        return List.of(new StaffTodoListCommand(), new StaffTodoAddCommand());
     }
 }
