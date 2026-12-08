@@ -301,6 +301,7 @@ public class DClient extends Model implements ClientAccess, Commentable {
         return this;
     }
 
+    @Nullable
     public ClientDiscordDetails getDiscord(boolean shouldUpdate) {
         if (discord == null) return null;
         discord.setClient(this);

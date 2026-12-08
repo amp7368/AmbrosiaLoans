@@ -23,6 +23,8 @@ import com.ambrosia.loans.database.account.withdrawal.query.QDWithdrawal;
 import com.ambrosia.loans.database.bank.query.QDBankSnapshot;
 import com.ambrosia.loans.database.entity.client.DClient;
 import com.ambrosia.loans.database.entity.client.query.QDClient;
+import com.ambrosia.loans.database.system.init.InitWarmQueryCache;
+import com.ambrosia.loans.discord.system.log.DiscordLog;
 import com.ambrosia.loans.util.emerald.Emeralds;
 import io.ebean.CallableSql;
 import io.ebean.DB;
@@ -32,10 +34,12 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class RunBankSimulation {
 
@@ -78,16 +82,14 @@ public class RunBankSimulation {
         DLoanStatus.PAID));
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
     private static final List<Runnable> simulations = new ArrayList<>();
-    private static final Object ON_COMPLETE = new Object();
-    private static boolean isRunning = false;
+    private static boolean isRunningSync = false;
 
     public static void complete() {
         // double verify that isRunning is false. probably not needed?
-        while (true) {
-            synchronized (ON_COMPLETE) {
-                if (!isRunning) return;
+        synchronized (SYNC) {
+            while (isRunning()) {
                 try {
-                    ON_COMPLETE.wait();
+                    SYNC.wait();
                 } catch (InterruptedException e) {
                     throw new RuntimeException(e);
                 }
@@ -95,30 +97,59 @@ public class RunBankSimulation {
         }
     }
 
+    private static boolean isRunning() {
+        return !simulations.isEmpty() || isRunningSync;
+    }
+
     public static void simulateAsync(Instant simulateStartDate) {
-        synchronized (ON_COMPLETE) {
-            simulations.add(() -> simulate(simulateStartDate));
-            if (!isRunning) checkSimulationQueue();
+        simulateAsync(simulateStartDate, null);
+    }
+
+    public static void simulateAsync(Instant simulateStartDate, @Nullable SimulationOptions options) {
+        synchronized (SYNC) {
+            simulations.add(() -> simulateAndContinue(simulateStartDate, options));
+            if (!isRunningSync) checkSimulationQueue();
         }
     }
 
     private static void checkSimulationQueue() {
-        synchronized (ON_COMPLETE) {
-            isRunning = !simulations.isEmpty();
-            if (isRunning) {
-                Runnable run = simulations.remove(0);
-                executor.submit(run);
-            } else
-                ON_COMPLETE.notifyAll();
+        synchronized (SYNC) {
+            assert !isRunningSync;
+            isRunningSync = !simulations.isEmpty();
+            if (isRunningSync) {
+                Runnable simulate = simulations.remove(0);
+                executor.submit(simulate);
+            } else {
+                SYNC.notifyAll();
+            }
         }
     }
 
-    public static void simulate(Instant simulateStartDate) {
-        synchronized (RunBankSimulation.SYNC) {
-            try {
-                simulate(simulateStartDate, SimulationOptions.DEFAULT);
-            } catch (Exception e) {
-                DatabaseModule.get().logger().error("", e);
+    public static void simulateOrSchedule(Instant simulateStartDate, @Nullable SimulationOptions options) {
+        synchronized (SYNC) {
+            if (isRunning()) {
+                simulateAsync(simulateStartDate, options);
+                complete();
+                return;
+            }
+        }
+        simulateAndContinue(simulateStartDate, options);
+    }
+
+    public static void simulateAndContinue(Instant simulateStartDate, SimulationOptions options) {
+        synchronized (SYNC) {
+            // likely unnecessary
+            isRunningSync = true;
+        }
+        options = Objects.requireNonNullElse(options, SimulationOptions.DEFAULT);
+        try {
+            simulate(simulateStartDate, options);
+        } catch (Exception e) {
+            DiscordLog.errorSystem(null, e, false);
+        } finally {
+            synchronized (SYNC) {
+                isRunningSync = false;
+                checkSimulationQueue();
             }
         }
     }
@@ -151,7 +182,7 @@ public class RunBankSimulation {
             loan.checkIsFrozen(true);
         }
         DatabaseModule.get().logger().info("Finished running simulation!");
-        checkSimulationQueue();
+        InitWarmQueryCache.refreshCacheSoon();
     }
 
     private static GiveToInvestors simulatePayment(DLoanPayment loanPayment, AtomicInteger index,

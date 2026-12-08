@@ -12,6 +12,8 @@ public class InitDatabase {
         DVersionInvestorCap.initVersions();
         InitAlterCreateCollateral.initCreations();
 
+        InitWarmQueryCache.initQuery();
+
         InitLoanMeta.verify();
         InitLoanInterest.verify();
     }

@@ -13,7 +13,7 @@ public interface RawMakeAdjustment {
     default void confirm(Instant lastDate) {
         SimulationOptions options = SimulationOptions.options()
             .setEndDate(date());
-        RunBankSimulation.simulate(Instant.EPOCH, options);
+        RunBankSimulation.simulateOrSchedule(Instant.EPOCH, options);
         client().refresh();
         Instant date = this.date();
         Emeralds realBal = getBalanceAt(date);

@@ -60,7 +60,7 @@ public class ExampleData {
             createPayments();
             withdrawals();
             clientManyLoans();
-            RunBankSimulation.simulate(Instant.EPOCH);
+            RunBankSimulation.simulateOrSchedule(Instant.EPOCH, null);
         } catch (CreateEntityException e) {
             throw new RuntimeException(e);
         }
@@ -110,7 +110,7 @@ public class ExampleData {
     }
 
     private static void clientManyLoansMakePayment(DLoan loan, Instant paymentDate, boolean isAll) {
-        RunBankSimulation.simulate(Instant.EPOCH);
+        RunBankSimulation.simulateOrSchedule(Instant.EPOCH, null);
         loan.getClient().refresh();
         Emeralds balance = loan.getClient().getBalance(paymentDate);
         long amount = isAll ? balance.amount() : balance.amount() / 2;

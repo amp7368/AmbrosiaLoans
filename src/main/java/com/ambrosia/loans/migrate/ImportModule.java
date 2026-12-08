@@ -219,7 +219,7 @@ public class ImportModule extends AppleModule {
         }
         manualAdditions();
         logger().info("Running final simulation");
-        RunBankSimulation.simulate(Instant.EPOCH);
+        RunBankSimulation.simulateOrSchedule(Instant.EPOCH, null);
 
         printLoans(loansDB, rawData, false);
 

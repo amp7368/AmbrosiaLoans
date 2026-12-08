@@ -51,6 +51,6 @@ public class DatabaseModule extends AppleModule {
         CollateralManager.load();
 
         if (AmbrosiaConfig.get().shouldResimulate())
-            RunBankSimulation.simulate(Instant.EPOCH);
+            RunBankSimulation.simulateOrSchedule(Instant.EPOCH, null);
     }
 }
