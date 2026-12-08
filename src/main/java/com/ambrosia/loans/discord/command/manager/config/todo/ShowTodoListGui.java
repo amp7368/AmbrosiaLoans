@@ -269,11 +269,12 @@ public class ShowTodoListGui extends DCFScrollGui<DCFGui, Integer> implements Se
 
         private void resetMsg() {
             int index = indexInAll + 1;
+            @NotNull String id = AmbrosiaEmoji.KEY_ID.spaced(task.getId());
             @NotNull String createdAt = formatDate(task.getCreatedAt());
             @Nullable String completedAt = formatDate(task.getCompletedAt());
             String priority = Pretty.spaceEnumWords(task.getPriority().toString());
 
-            String line1 = line1(index, priority, createdAt, completedAt);
+            String line1 = line1(index, id, priority, createdAt, completedAt);
             String line2 = line2(index);
             String line3 = line3();
 
@@ -281,12 +282,10 @@ public class ShowTodoListGui extends DCFScrollGui<DCFGui, Integer> implements Se
         }
 
         @NotNull
-        private String line1(int index, String priority, @NotNull String createdAt, @Nullable String completedAt) {
-            String line1;
+        private String line1(int index, @NotNull String id, String priority, @NotNull String createdAt, @Nullable String completedAt) {
             if (completedAt == null)
-                line1 = "%d. (*%s*) - __%s__\n".formatted(index, priority, createdAt);
-            else line1 = "%d. (*%s*) - __%s__ to __%s__\n".formatted(index, priority, createdAt, completedAt);
-            return line1;
+                return "%d. (*%s*) - __%s__ %s\n".formatted(index, priority, createdAt, id);
+            return "%d. (*%s*) - __%s__ to __%s__ %s\n".formatted(index, priority, createdAt, completedAt, id);
         }
 
 
