@@ -63,10 +63,14 @@ public interface ClientAccess {
     String getDisplayName();
 
     default String getEffectiveName() {
+        return getEffectiveName(true);
+    }
+
+    default String getEffectiveName(boolean shouldUpdate) {
         if (this.getDisplayName() != null) return this.getDisplayName();
         String minecraft = getMinecraft(ClientMinecraftDetails::getUsername);
         if (minecraft != null) return minecraft;
-        String discord = getDiscord(ClientDiscordDetails::getUsername);
+        String discord = getDiscord(ClientDiscordDetails::getUsername, shouldUpdate);
         if (discord != null) return discord;
         return "Not Found!";
     }
@@ -79,7 +83,11 @@ public interface ClientAccess {
     }
 
     default <T> T getDiscord(Function<ClientDiscordDetails, T> apply) {
-        ClientDiscordDetails discord = getEntity().getDiscord();
+        return getDiscord(apply, true);
+    }
+
+    default <T> T getDiscord(Function<ClientDiscordDetails, T> apply, boolean shouldUpdate) {
+        ClientDiscordDetails discord = getEntity().getDiscord(shouldUpdate);
         if (discord == null) return null;
         return apply.apply(discord);
     }
