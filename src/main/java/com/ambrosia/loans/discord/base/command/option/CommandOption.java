@@ -140,6 +140,8 @@ public interface CommandOption<R> {
         OptionMapping::getAsString);
     CommandOptionMapEnum<ToDoPriority> CONFIG_TODO_ITEM_PRIORITY = new CommandOptionMapEnum<>("priority", "The task priority",
         ToDoPriority.class, ToDoPriority.values());
+    CommandOption<Integer> CONFIG_TODO_ITEM_ID = basic("task_id", "The id of the task", OptionType.INTEGER,
+        OptionMapping::getAsInt).setAutocomplete();
     // <<<
 
     // misc

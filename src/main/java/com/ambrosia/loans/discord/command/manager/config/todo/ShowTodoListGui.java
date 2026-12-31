@@ -4,6 +4,7 @@ import apple.utilities.util.Pretty;
 import com.ambrosia.loans.database.config.ConfigApiList;
 import com.ambrosia.loans.database.config.todo.DToDoConfig;
 import com.ambrosia.loans.database.config.todo.DToDoConfig.ToDoItem;
+import com.ambrosia.loans.database.config.todo.DToDoConfig.ToDoItemType;
 import com.ambrosia.loans.discord.base.command.SendMessage;
 import com.ambrosia.loans.discord.system.log.DiscordLog;
 import com.ambrosia.loans.discord.system.theme.AmbrosiaAssets.AmbrosiaEmoji;
@@ -14,6 +15,7 @@ import discord.util.dcf.gui.scroll.DCFScrollGui;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -40,23 +42,30 @@ public class ShowTodoListGui extends DCFScrollGui<DCFGui, Integer> implements Se
     public ShowTodoListGui(DCFGui dcfGui) {
         super(dcfGui, Comparator.naturalOrder());
         setEntriesPerPage(1);
-        resetEntries(TaskType.TODO);
+        resetEntries(ToDoItemType.TODO);
         initButtons();
     }
 
     private void initButtons() {
-        for (TaskType taskType : TaskType.values()) {
-            String id = taskType.button().getId();
-            registerButton(id, e -> resetEntries(taskType));
+        for (TaskType detailedTaskType : TaskType.values()) {
+            String id = detailedTaskType.button().getId();
+            ToDoItemType taskType = detailedTaskType.itemType();
+            registerButton(id, e -> setTaskType(taskType));
         }
         registerButton(btnFirst().getId(), e -> setEntryPage(0));
         registerButton(btnPrev().getId(), e -> back());
         registerButton(btnNext().getId(), e -> forward());
         registerButton(btnReversed().getId(), e -> {
             reversed = !reversed;
-            resetEntries(taskType);
+            resetEntries(taskType.itemType());
         });
         registerSelectString(selectTasksPerPage().getId(), this::onSelectTasksPerPage);
+    }
+
+    public ShowTodoListGui setTaskType(ToDoItemType taskType) {
+        setEntryPage(0);
+        resetEntries(taskType);
+        return this;
     }
 
     private void onSelectTasksPerPage(StringSelectInteractionEvent event) {
@@ -130,22 +139,19 @@ public class ShowTodoListGui extends DCFScrollGui<DCFGui, Integer> implements Se
         setEntries(pageNumbers);
     }
 
-    private void resetEntries(TaskType taskType) {
-        this.taskType = taskType;
+    private void resetEntries(ToDoItemType listType) {
+        this.taskType = TaskType.from(listType);
         DToDoConfig data = ConfigApiList.TODO_LIST.findData();
         if (data == null) {
             setTasks(List.of());
             return;
         }
 
-        List<ToDoItem> tasks = switch (taskType) {
-            case TODO -> data.getTodoTasks();
-            case COMPLETED -> data.getDoneTasks();
-        };
-
-        List<DisplayableToDoItem> displayable = tasks.stream()
+        Comparator<DisplayableToDoItem> effectiveComparator = reversed ? comparator.reversed() : comparator;
+        List<DisplayableToDoItem> displayable = data.getTaskListView(listType)
+            .stream()
             .map(DisplayableToDoItem::new)
-            .sorted(comparator)
+            .sorted(effectiveComparator)
             .toList();
         setTasks(displayable);
     }
@@ -230,8 +236,26 @@ public class ShowTodoListGui extends DCFScrollGui<DCFGui, Integer> implements Se
     }
 
     private enum TaskType {
-        COMPLETED,
-        TODO;
+        COMPLETED(ToDoItemType.COMPLETED),
+        TODO(ToDoItemType.TODO);
+
+        private static final Map<ToDoItemType, TaskType> convertTaskType = Map.of(
+            ToDoItemType.COMPLETED, COMPLETED,
+            ToDoItemType.TODO, TODO
+        );
+        private final ToDoItemType itemType;
+
+        TaskType(ToDoItemType itemType) {
+            this.itemType = itemType;
+        }
+
+        public static TaskType from(ToDoItemType listType) {
+            return convertTaskType.get(listType);
+        }
+
+        public static ToDoItemType from(TaskType taskType) {
+            return taskType.itemType;
+        }
 
         public String title() {
             return switch (this) {
@@ -253,6 +277,10 @@ public class ShowTodoListGui extends DCFScrollGui<DCFGui, Integer> implements Se
                 case TODO -> COMPLETED;
             };
         }
+
+        public ToDoItemType itemType() {
+            return itemType;
+        }
     }
 
     public static final class DisplayableToDoItem implements Comparable<DisplayableToDoItem> {
@@ -269,11 +297,12 @@ public class ShowTodoListGui extends DCFScrollGui<DCFGui, Integer> implements Se
 
         private void resetMsg() {
             int index = indexInAll + 1;
+            @NotNull String id = AmbrosiaEmoji.KEY_ID.spaced(task.getId());
             @NotNull String createdAt = formatDate(task.getCreatedAt());
             @Nullable String completedAt = formatDate(task.getCompletedAt());
             String priority = Pretty.spaceEnumWords(task.getPriority().toString());
 
-            String line1 = line1(index, priority, createdAt, completedAt);
+            String line1 = line1(index, id, priority, createdAt, completedAt);
             String line2 = line2(index);
             String line3 = line3();
 
@@ -281,12 +310,10 @@ public class ShowTodoListGui extends DCFScrollGui<DCFGui, Integer> implements Se
         }
 
         @NotNull
-        private String line1(int index, String priority, @NotNull String createdAt, @Nullable String completedAt) {
-            String line1;
+        private String line1(int index, @NotNull String id, String priority, @NotNull String createdAt, @Nullable String completedAt) {
             if (completedAt == null)
-                line1 = "%d. (*%s*) - __%s__\n".formatted(index, priority, createdAt);
-            else line1 = "%d. (*%s*) - __%s__ to __%s__\n".formatted(index, priority, createdAt, completedAt);
-            return line1;
+                return "%d. (*%s*) - __%s__ %s\n".formatted(index, priority, createdAt, id);
+            return "%d. (*%s*) - __%s__ to __%s__ %s\n".formatted(index, priority, createdAt, completedAt, id);
         }
 
 
@@ -308,7 +335,6 @@ public class ShowTodoListGui extends DCFScrollGui<DCFGui, Integer> implements Se
 
         @Contract("null -> null; !null -> !null")
         private String formatDate(Instant date) {
-            if (date == null) return null;
             return AmbrosiaTimeZone.formatSimple(date, true);
         }
 

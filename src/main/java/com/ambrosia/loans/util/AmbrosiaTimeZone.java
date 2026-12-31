@@ -14,7 +14,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class AmbrosiaTimeZone {
 
@@ -102,11 +104,14 @@ public class AmbrosiaTimeZone {
         throw firstException;
     }
 
-    public static String formatSimple(Instant date) {
+    @Contract("null -> null; !null -> !null")
+    public static String formatSimple(@Nullable Instant date) {
         return formatSimple(date, false);
     }
 
-    public static String formatSimple(Instant date, boolean longYear) {
+    @Contract("null,_ -> null; !null,_ -> !null")
+    public static String formatSimple(@Nullable Instant date, boolean longYear) {
+        if (date == null) return null;
         if (longYear) return LONG_YEAR_DATE_FORMATTER.format(date);
         return SHORT_YEAR_DATE_FORMATTER.format(date);
     }

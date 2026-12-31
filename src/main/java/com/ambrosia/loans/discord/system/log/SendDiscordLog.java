@@ -61,6 +61,7 @@ public class SendDiscordLog {
         this.category = category;
         this.logType = logType;
         this.message.add(message);
+        awaitChannel();
     }
 
     public static void load() {
@@ -243,7 +244,7 @@ public class SendDiscordLog {
         if (client != null) {
             ClientMessage.of(client).clientAuthor(embed);
             String clientId = AmbrosiaEmoji.KEY_ID.spaced(client.getId());
-            embed.appendDescription("## Client Id %s\n".formatted(clientId));
+            embed.appendDescription("### Client Id %s\n".formatted(clientId));
         }
         embed.appendDescription(this.getMessage());
         embed.setFooter("Log id %s".formatted(getDB().getId()));

@@ -1,5 +1,6 @@
 package com.ambrosia.loans.database.config;
 
+import com.ambrosia.loans.database.config.model.AppConfigData;
 import com.ambrosia.loans.database.config.todo.DToDoConfig;
 import java.util.List;
 import java.util.function.Supplier;
@@ -11,8 +12,8 @@ public class ConfigApiList {
         null, null,
         "TodoList", "List of things to do"
     );
-    public static final ConfigApi<ConfigApiList> ADVERTISEMENTS = configApi(
-        ConfigApiList.class, ConfigApiList::new,
+    public static final ConfigApi<DToDoConfig> ADVERTISEMENTS = configApi(
+        DToDoConfig.class, ConfigApiList::new,
         "", "",
         "Advertisements", "List of advertisements"
     );
@@ -21,7 +22,7 @@ public class ConfigApiList {
         TODO_LIST
     );
 
-    private static <T> ConfigApi<T> configApi(
+    private static <T extends AppConfigData> ConfigApi<T> configApi(
         Class<T> type, Supplier<Object> createConfig,
         String onCreateUpdateMsg, String onCreateDiscordMsgReference,
         String configTypeName, String configTypeDescription
