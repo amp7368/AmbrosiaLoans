@@ -21,7 +21,8 @@ public class AutoCompleteListener extends ListenerAdapter {
         return List.of(
             new ClientAutoComplete("vouch"),
             new StaffAutoComplete("staff"),
-            new ClientAutoComplete("client")
+            new ClientAutoComplete("client"),
+            new TodoItemIdAutoComplete("task_id")
         );
     }
 

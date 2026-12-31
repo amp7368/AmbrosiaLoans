@@ -1,5 +1,6 @@
 package com.ambrosia.loans.discord.command.manager.config.todo;
 
+import com.ambrosia.loans.database.config.todo.DToDoConfig.ToDoItemType;
 import com.ambrosia.loans.discord.base.command.staff.BaseManagerSubCommandGroup;
 import discord.util.dcf.slash.DCFSlashSubCommand;
 import java.util.List;
@@ -14,6 +15,10 @@ public class StaffTodoCommand extends BaseManagerSubCommandGroup {
 
     @Override
     protected List<DCFSlashSubCommand> getSubCommands() {
-        return List.of(new StaffTodoListCommand(), new StaffTodoAddCommand());
+        return List.of(
+            new StaffTodoListCommand(),
+            new StaffTodoAddCommand(),
+            new StaffTodoCompleteCommand(ToDoItemType.COMPLETED), new StaffTodoCompleteCommand(ToDoItemType.TODO)
+        );
     }
 }

@@ -1,6 +1,7 @@
 package com.ambrosia.loans.database.config;
 
 import com.ambrosia.loans.database.AmbrosiaDatabase;
+import com.ambrosia.loans.database.config.model.AppConfigData;
 import com.ambrosia.loans.database.config.model.ConfigUpdateType;
 import com.ambrosia.loans.database.config.model.DConfig;
 import com.ambrosia.loans.database.config.model.DConfigType;
@@ -16,11 +17,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.ebean.DB;
 import io.ebean.Transaction;
 import java.util.List;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 
-public record ConfigApi<T>(AppConfigMeta<T> meta) {
+public record ConfigApi<T extends AppConfigData>(AppConfigMeta<T> meta) {
 
     public DConfig findDB() {
         @Nullable DConfig config = ConfigQueryApi.findCurrentConfigByConfigType(meta.configTypeId(), meta.configTypeName());
@@ -33,7 +35,9 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
 
     @Nullable
     public T findData() {
-        return fromJson(findDB());
+        DConfig db = findDB();
+        if (Holder.isDataNull(db)) return null;
+        return fromJson(db);
     }
 
     @Nullable
@@ -64,15 +68,25 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
         return nextConfig;
     }
 
-    public interface ConfigInitApi {
+    public interface ConfigInitApi<T extends AppConfigData> {
 
-        static void initConfig(ConfigApi<?> api) {
-            AppConfigMeta<?> meta = api.meta();
-            DConfigType configType = ConfigQueryApi.findConfigType(meta.configTypeName());
-            configType = verifyCurrentConfigType(meta, configType);
+        static <T extends AppConfigData> void initConfig(ConfigApi<T> api) {
+            ConfigInitApi<T> initApi = () -> api;
+            initApi.initConfig();
+        }
+
+        ConfigApi<T> api();
+
+        default AppConfigMeta<T> meta() {
+            return api().meta();
+        }
+
+        private void initConfig() {
+            DConfigType configType = ConfigQueryApi.findConfigType(meta().configTypeName());
+            configType = verifyCurrentConfigType(configType);
 
             DConfig oldConfig = ConfigQueryApi.findCurrentConfig(configType);
-            DConfig newConfig = verifyCurrentConfig(api, oldConfig, configType);
+            DConfig newConfig = verifyCurrentConfig(oldConfig, configType);
 
             try (Transaction transaction = DB.createTransaction()) {
                 // always save configType because sometimes an update will be using the same object reference
@@ -87,10 +101,11 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
                 if (oldConfig != newConfig) newConfig.save(transaction);
                 transaction.commit();
             }
-            meta.setConfigTypeId(configType.getId());
+            meta().setConfigTypeId(configType.getId());
         }
 
-        private static DConfigType verifyCurrentConfigType(AppConfigMeta<?> meta, DConfigType oldConfigType) {
+        private DConfigType verifyCurrentConfigType(DConfigType oldConfigType) {
+            AppConfigMeta<T> meta = meta();
             if (oldConfigType == null) {
                 meta.logCreateType(UserActor.system());
                 return new DConfigType(meta.configTypeName(), meta.configTypeDescription());
@@ -103,21 +118,15 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
         }
 
         @NotNull
-        private static <T> DConfig verifyCurrentConfig(ConfigApi<T> api, DConfig oldConfig, DConfigType configType) {
-            if (isDataNull(oldConfig))
-                return createFirstConfig(api, configType);
-            return updateIfSchemaUpdate(api, oldConfig, configType);
+        private DConfig verifyCurrentConfig(DConfig oldConfig, DConfigType configType) {
+            if (Holder.isDataNull(oldConfig))
+                return createFirstConfig(configType);
+            return updateIfSchemaUpdate(oldConfig, configType);
         }
 
-        private static boolean isDataNull(DConfig config) {
-            if (config == null) return true;
-            JsonNode data = config.getData();
-            if (data == null) return true;
-            return data.isNull();
-        }
-
-        private static <T> @NonNull DConfig createFirstConfig(ConfigApi<T> api, DConfigType configType) {
-            AppConfigMeta<T> meta = api.meta();
+        @NonNull
+        private DConfig createFirstConfig(DConfigType configType) {
+            AppConfigMeta<T> meta = meta();
             ConfigUpdateType updateType = ConfigUpdateType.CREATE;
             String updateMsg = meta.onCreateUpdateMsg();
             String discordMsgReference = meta.onCreateDiscordMsgReference();
@@ -129,8 +138,8 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
         }
 
         @NotNull
-        private static <T> DConfig updateIfSchemaUpdate(ConfigApi<T> api, DConfig oldConfig, DConfigType configType) {
-            T data = api.fromJson(oldConfig);
+        private DConfig updateIfSchemaUpdate(DConfig oldConfig, DConfigType configType) {
+            T data = api().fromJson(oldConfig);
             JsonNode originalJson = oldConfig.getData();
             JsonNode reserializedJson = Holder.toJson(data);
             // JsonNode says it does deep equals, but it doesn't seem to work this way according to #toString
@@ -138,7 +147,7 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
             // schema update
             ConfigUpdateType updateType = ConfigUpdateType.SCHEMA_UPDATE;
             DConfig config = new DConfig(configType, updateType, ConfigMessage.SCHEMA_UPDATE, null, null, reserializedJson);
-            api.meta().logSchemaUpdate(UserActor.system(), config);
+            meta().logSchemaUpdate(UserActor.system(), config);
             return config;
         }
     }
@@ -201,8 +210,19 @@ public record ConfigApi<T>(AppConfigMeta<T> meta) {
             return getMapper().valueToTree(data);
         }
 
-        private static <T> T fromJson(JsonNode data, Class<T> type) throws JsonProcessingException {
-            return getMapper().treeToValue(data, type);
+        private static <T extends AppConfigData> T fromJson(JsonNode data, Class<T> type) throws JsonProcessingException {
+            T appData = getMapper().treeToValue(data, type);
+            if (appData != null)
+                appData.onInit();
+            return appData;
+        }
+
+        @Contract("null->true; !null->false")
+        private static boolean isDataNull(DConfig config) {
+            if (config == null) return true;
+            JsonNode data = config.getData();
+            if (data == null) return true;
+            return data.isNull();
         }
     }
 }
