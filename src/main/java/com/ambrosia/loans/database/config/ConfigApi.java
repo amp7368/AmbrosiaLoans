@@ -54,7 +54,7 @@ public record ConfigApi<T extends AppConfigData>(AppConfigMeta<T> meta) {
     }
 
     @Nullable
-    public DConfig update(UserActor actor, DToDoConfig newData, ConfigMessage systemComment, String comment,
+    public DConfig update(UserActor actor, DToDoConfig newData, String systemComment, String comment,
         String discordMsgReference) {
         DConfig oldConfig = findDB();
         if (oldConfig == null) return null;
@@ -132,7 +132,8 @@ public record ConfigApi<T extends AppConfigData>(AppConfigMeta<T> meta) {
             String discordMsgReference = meta.onCreateDiscordMsgReference();
             JsonNode json = Holder.toJson(meta.createConfigData());
 
-            DConfig config = new DConfig(configType, updateType, ConfigMessage.CREATE, updateMsg, discordMsgReference, json);
+            DConfig config = new DConfig(configType, updateType, ConfigMessage.CREATE.getComment(), updateMsg, discordMsgReference,
+                json);
             meta.logCreateConfig(UserActor.system(), config);
             return config;
         }
@@ -146,7 +147,8 @@ public record ConfigApi<T extends AppConfigData>(AppConfigMeta<T> meta) {
             if (reserializedJson.toString().equals(originalJson.toString())) return oldConfig;
             // schema update
             ConfigUpdateType updateType = ConfigUpdateType.SCHEMA_UPDATE;
-            DConfig config = new DConfig(configType, updateType, ConfigMessage.SCHEMA_UPDATE, null, null, reserializedJson);
+            DConfig config = new DConfig(configType, updateType, ConfigMessage.SCHEMA_UPDATE.getComment(), null, null,
+                reserializedJson);
             meta().logSchemaUpdate(UserActor.system(), config);
             return config;
         }

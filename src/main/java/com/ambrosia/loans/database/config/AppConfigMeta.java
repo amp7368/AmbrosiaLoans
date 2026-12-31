@@ -131,7 +131,8 @@ public final class AppConfigMeta<T> {
         lengthRemainingForBody -= 4;
         body = Pretty.truncate(body, lengthRemainingForBody);
 
-        String msg = String.join("\n", header, body, bodyFooter, "", comments).trim();
+        String msg = String.join("\n", header, body, bodyFooter, "", comments)
+            .trim().replaceAll("\n\n\n+", "\n");
 
         Runnable log = () -> DiscordLog.configFile(actor, this.configTypeName, msg);
         if (delay == null) log.run();

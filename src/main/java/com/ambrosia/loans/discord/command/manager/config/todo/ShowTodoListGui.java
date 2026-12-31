@@ -335,7 +335,6 @@ public class ShowTodoListGui extends DCFScrollGui<DCFGui, Integer> implements Se
 
         @Contract("null -> null; !null -> !null")
         private String formatDate(Instant date) {
-            if (date == null) return null;
             return AmbrosiaTimeZone.formatSimple(date, true);
         }
 

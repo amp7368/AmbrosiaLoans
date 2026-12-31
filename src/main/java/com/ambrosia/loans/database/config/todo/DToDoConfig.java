@@ -15,19 +15,27 @@ public class DToDoConfig implements AppConfigData {
 
     protected List<ToDoItem> todo = new ArrayList<>();
     protected List<ToDoItem> done = new ArrayList<>();
+    protected List<ToDoItem> archived = new ArrayList<>();
     private long nextItemId = 1;
 
     @Override
     public void onInit() {
         resetNextId();
-        for (List<ToDoItem> taskList : getTaskLists()) {
+        for (ToDoItemType listType : ToDoItemType.values()) {
+            List<ToDoItem> taskList = getMutableTaskList(listType);
             taskList.sort(Comparator.naturalOrder());
+            for (ToDoItem task : taskList) {
+                task.setListType(listType);
+            }
         }
     }
 
     public void addTask(ToDoItem task, ToDoItemType listType) {
-        resetNextId();
-        task.setId(nextItemId++);
+        if (task.getId() <= 0) {
+            resetNextId();
+            task.setId(nextItemId++);
+        }
+        task.setListType(listType);
 
         List<ToDoItem> taskList = getMutableTaskList(listType);
         taskList.add(task);
@@ -57,6 +65,7 @@ public class DToDoConfig implements AppConfigData {
         return switch (listType) {
             case TODO -> todo;
             case COMPLETED -> done;
+            case ARCHIVED -> archived;
         };
     }
 
@@ -66,7 +75,7 @@ public class DToDoConfig implements AppConfigData {
     }
 
     @Nullable
-    public ToDoItem findTask(int id, @Nullable ToDoItemType listType) {
+    public ToDoItem findTask(long id, @Nullable ToDoItemType listType) {
         if (listType == null) {
             for (ToDoItemType type : ToDoItemType.values()) {
                 ToDoItem task = findTask(id, type);
@@ -80,8 +89,7 @@ public class DToDoConfig implements AppConfigData {
             .orElse(null);
     }
 
-    @Nullable
-    public ToDoItem removeTask(int id, ToDoItemType listType) {
+    public ToDoItem removeTask(long id, @NotNull ToDoItemType listType) {
         List<ToDoItem> taskList = getMutableTaskList(listType);
         for (Iterator<ToDoItem> it = taskList.iterator(); it.hasNext(); ) {
             ToDoItem toDoItem = it.next();
@@ -101,7 +109,8 @@ public class DToDoConfig implements AppConfigData {
 
     public enum ToDoItemType {
         TODO,
-        COMPLETED
+        COMPLETED,
+        ARCHIVED
     }
 
     public static class ToDoItem implements Comparable<ToDoItem> {
@@ -115,6 +124,7 @@ public class DToDoConfig implements AppConfigData {
         protected Instant createdAt = Instant.now();
         protected Instant completedAt = null;
         protected String discordReferences = null;
+        protected transient ToDoItemType listType;
 
         public ToDoItem() {
         }
@@ -169,6 +179,14 @@ public class DToDoConfig implements AppConfigData {
 
         public void markIncompleted() {
             this.completedAt = null;
+        }
+
+        public ToDoItemType getListType() {
+            return listType;
+        }
+
+        public void setListType(ToDoItemType listType) {
+            this.listType = listType;
         }
     }
 }

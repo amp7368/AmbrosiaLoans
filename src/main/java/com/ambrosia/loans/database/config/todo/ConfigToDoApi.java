@@ -24,7 +24,26 @@ public interface ConfigToDoApi {
         if (data == null) return null;
         data.addTask(task, ToDoItemType.TODO);
 
-        return todoList.update(actor, data, ConfigMessage.ADD_TODO_ITEM, comment, discordMsgReference);
+        String systemComment = ConfigMessage.ADD_TODO_ITEM.getComment() + "\n" + ConfigMessage.taskId(task);
+        return todoList.update(actor, data, systemComment, comment, discordMsgReference);
+    }
+
+    @NotNull
+    static ConfigUpdateResult<DConfig> deleteTodoItem(UserActor actor, @Nullable ToDoItem task, long taskId) {
+        ConfigApi<DToDoConfig> todoList = ConfigApiList.TODO_LIST;
+        DToDoConfig data = todoList.findData();
+        if (data == null) return ConfigUpdateResult.cannotFindData();
+
+        if (task == null) return ConfigUpdateResult.cannotFindTask(taskId);
+        ToDoItem removed = data.removeTask(taskId, task.getListType());
+        if (removed == null) return ConfigUpdateResult.cannotFindTask(taskId);
+
+        data.addTask(task, ToDoItemType.ARCHIVED);
+        String systemComment = ConfigMessage.deleteTodoItem(task);
+
+        DConfig result = todoList.update(actor, data, systemComment, null, null);
+        if (result == null) return ConfigUpdateResult.updateFailure();
+        return ConfigUpdateResult.success(result);
     }
 
     @NotNull
@@ -35,21 +54,21 @@ public interface ConfigToDoApi {
         if (data == null)
             return ConfigUpdateResult.cannotFindData();
 
-        ConfigMessage systemComment;
+        String systemComment;
         @Nullable ToDoItem task;
         switch (destList) {
             case COMPLETED -> {
-                systemComment = ConfigMessage.MARK_COMPLETED;
                 task = data.removeTask(id, ToDoItemType.TODO);
                 if (task == null)
                     return ConfigUpdateResult.cannotFindTask(id, ToDoItemType.TODO);
+                systemComment = ConfigMessage.markCompleted(task);
                 task.markCompleted();
             }
             case TODO -> {
-                systemComment = ConfigMessage.MARK_INCOMPLETED;
                 task = data.removeTask(id, ToDoItemType.COMPLETED);
                 if (task == null)
                     return ConfigUpdateResult.cannotFindTask(id, ToDoItemType.COMPLETED);
+                systemComment = ConfigMessage.markIncomplete(task);
                 task.markIncompleted();
             }
             default -> throw new IllegalStateException("Unexpected value: " + destList);
@@ -57,7 +76,7 @@ public interface ConfigToDoApi {
 
         data.addTask(task, destList);
         @Nullable DConfig result = todoList.update(actor, data, systemComment, comment, discordMsgReference);
-        if (result == null) ConfigUpdateResult.updateFailure();
+        if (result == null) return ConfigUpdateResult.updateFailure();
         return ConfigUpdateResult.success(result);
     }
 
@@ -80,10 +99,16 @@ public interface ConfigToDoApi {
                 .setError(msgs);
         }
 
-        public static <T> ConfigUpdateResult<T> cannotFindTask(int id, ToDoItemType listType) {
+        public static <T> ConfigUpdateResult<T> cannotFindTask(long id, ToDoItemType listType) {
             String spaced = AmbrosiaEmoji.KEY_ID.spaced(id);
             String listName = Pretty.spaceEnumWords(listType.name());
             String msg = "Cannot find task with id %s in %s list".formatted(spaced, listName);
+            return failure(msg);
+        }
+
+        public static <T> ConfigUpdateResult<T> cannotFindTask(long id) {
+            String spaced = AmbrosiaEmoji.KEY_ID.spaced(id);
+            String msg = "Cannot find task with id %s".formatted(spaced);
             return failure(msg);
         }
 

@@ -5,6 +5,8 @@ import com.ambrosia.loans.database.config.todo.DToDoConfig;
 import com.ambrosia.loans.database.config.todo.DToDoConfig.ToDoItem;
 import com.ambrosia.loans.database.config.todo.DToDoConfig.ToDoItemType;
 import com.ambrosia.loans.discord.DiscordPermissions;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -43,9 +45,19 @@ public class TodoItemIdAutoComplete extends AmbrosiaAutoComplete<Choice> {
         DToDoConfig todoList = ConfigApiList.TODO_LIST.findData();
         if (todoList == null) return List.of();
 
-        boolean isMarkingComplete = event.getFullCommandName().endsWith("complete");
-        ToDoItemType listType = isMarkingComplete ? ToDoItemType.TODO : ToDoItemType.COMPLETED;
-        return filter(event, todoList.getTaskListView(listType));
+        boolean isDeleting = event.getFullCommandName().endsWith("delete");
+        List<ToDoItem> taskList;
+        if (isDeleting) {
+            taskList = Arrays.stream(ToDoItemType.values())
+                .map(todoList::getTaskListView)
+                .flatMap(Collection::stream)
+                .toList();
+        } else {
+            boolean isMarkingComplete = event.getFullCommandName().endsWith("complete");
+            ToDoItemType listType = isMarkingComplete ? ToDoItemType.TODO : ToDoItemType.COMPLETED;
+            taskList = todoList.getTaskListView(listType);
+        }
+        return filter(event, taskList);
     }
 
     @NotNull

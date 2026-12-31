@@ -55,6 +55,7 @@ public class StaffTodoCompleteCommand extends BaseManagerSubCommand {
         SubcommandData cmd = switch (destList) {
             case TODO -> new SubcommandData("incomplete", incompleteDesc);
             case COMPLETED -> new SubcommandData("complete", completedDesc);
+            case ARCHIVED -> null;
         };
         return CommandOptionList.of(
             List.of(CommandOption.CONFIG_TODO_ITEM_ID),

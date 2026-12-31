@@ -18,6 +18,7 @@ public class StaffTodoCommand extends BaseManagerSubCommandGroup {
         return List.of(
             new StaffTodoListCommand(),
             new StaffTodoAddCommand(),
+            new StaffTodoDeleteCommand(),
             new StaffTodoCompleteCommand(ToDoItemType.COMPLETED), new StaffTodoCompleteCommand(ToDoItemType.TODO)
         );
     }

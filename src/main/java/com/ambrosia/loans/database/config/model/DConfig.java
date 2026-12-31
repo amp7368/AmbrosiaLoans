@@ -1,6 +1,5 @@
 package com.ambrosia.loans.database.config.model;
 
-import com.ambrosia.loans.database.config.ConfigMessage;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.ebean.Model;
 import io.ebean.annotation.DbJson;
@@ -44,10 +43,10 @@ public class DConfig extends Model {
     protected JsonNode data;
 
     public DConfig(@NotNull DConfigType configType, @NotNull ConfigUpdateType updateType,
-        ConfigMessage systemComment, String userComment, String discordMsgReference, JsonNode data) {
+        String systemComment, String userComment, String discordMsgReference, JsonNode data) {
         this.configType = configType;
         this.updateType = updateType;
-        this.systemComment = systemComment.getComment();
+        this.systemComment = systemComment;
         this.userComment = userComment;
         this.discordMsgReference = discordMsgReference;
         this.data = data;
