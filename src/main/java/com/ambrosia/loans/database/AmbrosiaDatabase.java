@@ -3,6 +3,7 @@ package com.ambrosia.loans.database;
 import apple.lib.ebean.database.AppleEbeanDatabase;
 import apple.lib.ebean.database.config.AppleEbeanDatabaseConfig;
 import apple.lib.ebean.database.config.AppleEbeanPostgresConfig;
+import apple.lib.ebean.database.enumeration.AppDBEnumDefinition;
 import com.ambrosia.loans.database.account.DClientSnapshot;
 import com.ambrosia.loans.database.account.adjust.DAdjustBalance;
 import com.ambrosia.loans.database.account.adjust.DAdjustLoan;
@@ -41,9 +42,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.ebean.DB;
+import io.ebean.DatabaseBuilder;
 import io.ebean.config.AutoTuneConfig;
 import io.ebean.config.AutoTuneMode;
-import io.ebean.config.DatabaseConfig;
 import io.ebean.datasource.DataSourceConfig;
 import io.ebean.dbmigration.DbMigration;
 import io.ebean.migration.MigrationConfig;
@@ -67,9 +68,9 @@ public class AmbrosiaDatabase extends AppleEbeanDatabase {
     }
 
     @Override
-    protected DatabaseConfig configureDatabase(DataSourceConfig dataSourceConfig) {
-        DatabaseConfig databaseConfig = super.configureDatabase(dataSourceConfig);
-        AutoTuneConfig autoTune = databaseConfig.getAutoTuneConfig();
+    protected DatabaseBuilder configureDatabase(DataSourceConfig dataSourceConfig) {
+        DatabaseBuilder databaseConfig = super.configureDatabase(dataSourceConfig);
+        AutoTuneConfig autoTune = databaseConfig.settings().getAutoTuneConfig();
         autoTune.setProfiling(true);
         autoTune.setQueryTuning(true);
         autoTune.setMode(AutoTuneMode.DEFAULT_ON);
@@ -151,6 +152,11 @@ public class AmbrosiaDatabase extends AppleEbeanDatabase {
         entities.add(DVersionInvestorCap.class);
         entities.add(DBankSnapshot.class);
         entities.addAll(List.of(DConfigType.class, DConfig.class));
+    }
+
+    @Override
+    protected void addDBEnums(List<AppDBEnumDefinition<?>> list) {
+
     }
 
     @Override

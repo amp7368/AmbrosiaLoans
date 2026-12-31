@@ -5,15 +5,15 @@ import com.ambrosia.loans.database.alter.type.AlterChangeType;
 import com.ambrosia.loans.database.alter.type.AlterGson;
 import io.ebean.Model;
 import io.ebean.annotation.DbJson;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Id;
-import javax.persistence.ManyToOne;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
 
 @Entity
 @Table(name = "alter_change")

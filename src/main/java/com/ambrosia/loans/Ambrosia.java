@@ -25,7 +25,7 @@ public class Ambrosia extends ApplePlugin {
         instance = this;
     }
 
-    public static void main(String[] args) {
+    static void main(String[] args) {
         TimeZone loggingTimeZone = TimeZone.getTimeZone("America/New_York");
         TimeZone.setDefault(loggingTimeZone);
         new Ambrosia().start();

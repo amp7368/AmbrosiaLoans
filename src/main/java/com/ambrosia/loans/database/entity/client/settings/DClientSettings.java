@@ -2,13 +2,12 @@ package com.ambrosia.loans.database.entity.client.settings;
 
 import com.ambrosia.loans.database.entity.client.DClient;
 import io.ebean.Model;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 import java.util.UUID;
-import javax.persistence.Embedded;
-import javax.persistence.Entity;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.OneToOne;
-import javax.persistence.Table;
 
 @Entity
 @Table(name = "client_settings")
@@ -16,7 +15,7 @@ public class DClientSettings extends Model {
 
     @Id
     protected UUID id;
-    @JoinColumn
+
     @OneToOne(optional = false)
     protected DClient client;
 

@@ -1,11 +1,11 @@
 package com.ambrosia.loans.database.account.loan;
 
 import com.ambrosia.loans.database.entity.client.DClient;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.OneToOne;
 import java.sql.Timestamp;
 import java.time.Instant;
-import javax.persistence.Column;
-import javax.persistence.Embeddable;
-import javax.persistence.OneToOne;
 import org.jetbrains.annotations.Nullable;
 
 @Embeddable

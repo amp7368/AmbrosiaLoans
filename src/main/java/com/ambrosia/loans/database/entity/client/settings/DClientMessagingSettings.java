@@ -5,10 +5,10 @@ import com.ambrosia.loans.database.account.loan.DLoan;
 import com.ambrosia.loans.database.entity.client.DClient;
 import com.ambrosia.loans.database.entity.client.settings.frequency.MessageFrequency;
 import io.ebean.annotation.DbJson;
+import jakarta.persistence.Embeddable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import javax.persistence.Embeddable;
 
 @Embeddable
 public class DClientMessagingSettings {

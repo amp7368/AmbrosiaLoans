@@ -38,20 +38,20 @@ import io.ebean.annotation.DbJson;
 import io.ebean.annotation.History;
 import io.ebean.annotation.Identity;
 import io.ebean.annotation.Index;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Embedded;
-import javax.persistence.Entity;
-import javax.persistence.Id;
-import javax.persistence.ManyToOne;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import org.jetbrains.annotations.NotNull;
@@ -68,7 +68,7 @@ public class DLoan extends Model implements IAccountChange, LoanAccess, HasDateR
     @ManyToOne
     protected DClient client;
     @OneToMany(cascade = CascadeType.ALL)
-    protected List<DLoanSection> sections;
+    protected List<DLoanSection> sections = new ArrayList<>();
     @OneToMany(cascade = CascadeType.ALL)
     protected List<DLoanPayment> payments;
     @OneToMany(cascade = CascadeType.ALL)
@@ -106,7 +106,7 @@ public class DLoan extends Model implements IAccountChange, LoanAccess, HasDateR
         this.initialAmount = initialAmount;
         this.conductor = conductor;
         this.startDate = Timestamp.from(startDate);
-        this.sections = List.of(new DLoanSection(this, rate, startDate));
+        this.sections.add(new DLoanSection(this, rate, startDate));
         this.status = DLoanStatus.ACTIVE;
         this.meta = new DLoanMeta();
     }
@@ -123,7 +123,7 @@ public class DLoan extends Model implements IAccountChange, LoanAccess, HasDateR
         Double rate = request.getRate();
         if (rate == null) throw new CreateEntityException("Rate has not been set!");
         DLoanSection firstSection = new DLoanSection(this, rate, this.startDate.toInstant());
-        this.sections = List.of(firstSection);
+        this.sections.add(firstSection);
         this.status = DLoanStatus.ACTIVE;
         this.checkIsFrozen(false);
     }

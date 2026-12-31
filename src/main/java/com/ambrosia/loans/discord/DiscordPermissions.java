@@ -10,9 +10,9 @@ import org.jetbrains.annotations.Nullable;
 public class DiscordPermissions {
 
     private static DiscordPermissions instance;
-    private final List<Long> employeeRole = List.of();
-    private final List<Long> managerRole = List.of();
-    private final List<Long> allowedServers = List.of();
+    protected List<Long> employeeRole = List.of();
+    protected List<Long> managerRole = List.of();
+    protected List<Long> allowedServers = List.of();
 
     public DiscordPermissions() {
         instance = this;

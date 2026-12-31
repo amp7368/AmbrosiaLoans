@@ -2,9 +2,9 @@ package com.ambrosia.loans.database.alter.create;
 
 import com.ambrosia.loans.database.alter.UndoHistory;
 import com.ambrosia.loans.database.entity.staff.DStaffConductor;
-import javax.persistence.Entity;
-import javax.persistence.ManyToOne;
-import javax.persistence.Table;
+import jakarta.persistence.Entity;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "alter_create_undo_history")

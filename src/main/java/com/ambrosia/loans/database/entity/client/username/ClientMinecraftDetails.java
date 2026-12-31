@@ -4,13 +4,13 @@ import com.ambrosia.loans.database.entity.client.DClient;
 import com.ambrosia.loans.discord.system.theme.AmbrosiaAssets;
 import com.ambrosia.loans.service.name.UpdateClientMinecraftHook;
 import io.ebean.annotation.Index;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import javax.persistence.Column;
-import javax.persistence.Embeddable;
 import org.jetbrains.annotations.Nullable;
 
 @Embeddable

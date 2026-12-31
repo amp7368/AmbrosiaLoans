@@ -7,11 +7,11 @@ import com.ambrosia.loans.database.account.loan.interest.standard.DStandardInter
 import com.ambrosia.loans.database.entity.client.DClient;
 import io.ebean.annotation.DbDefault;
 import io.ebean.annotation.DbJson;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import java.time.Instant;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.ManyToOne;
-import javax.persistence.Table;
 
 @Entity
 @Table(name = "client_loan_snapshot")

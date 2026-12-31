@@ -1,8 +1,18 @@
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+
+    configurations.classpath {
+        resolutionStrategy.force 'io.ebean:ebean-agent:19.7.0'
+    }
+}
+
 plugins {
     id 'java'
     id 'application'
-    id 'com.gradleup.shadow' version '8.3.6'
-    id "io.ebean" version "13.14.0"
+    id 'com.gradleup.shadow' version '9.6.1'
+    id "io.ebean" version "19.6.0"
 }
 
 repositories {
@@ -11,7 +21,7 @@ repositories {
 }
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(18))
+        languageVersion.set(JavaLanguageVersion.of(27))
     }
 }
 
@@ -27,50 +37,53 @@ configurations {
     }
 }
 
-project.ext.ebean_version = '13.17.4'
+project.ext.ebean_version = '19.6.0'
 // https://search.maven.org/search?q=g:io.ebean
 dependencies {
-    // sql
-    annotationProcessor "io.ebean:ebean-querybean:${ebean_version}"
-    annotationProcessor "io.ebean:querybean-generator:${ebean_version}"
-    implementation "io.ebean:ebean-querybean:${ebean_version}"
-    implementation "io.ebean:ebean-postgres:${ebean_version}"
-    // sql driver
-    implementation 'org.postgresql:postgresql:42.7.14'
+    // Platforms
+    implementation platform("io.ebean:ebean-bom:${ebean_version}")
+    annotationProcessor platform("io.ebean:ebean-bom:${ebean_version}")
+    implementation platform("com.fasterxml.jackson:jackson-bom:2.23.1")
+    implementation platform("org.apache.logging.log4j:log4j-bom:2.26.1")
 
-    // migration
-    implementation "io.ebean:ebean-ddl-generator:${ebean_version}"
-    implementation "org.glassfish.jaxb:jaxb-runtime:2.3.2"
+    // SQL
+    implementation "io.ebean:ebean-postgres"
+    annotationProcessor "io.ebean:querybean-generator"
+    implementation "org.postgresql:postgresql:42.7.15"
 
-    //json
-    implementation "io.ebean:ebean-jackson-mapper:${ebean_version}"
-    implementation "io.ebean:ebean-jackson-jsonnode:${ebean_version}"
-    implementation 'com.fasterxml.jackson.core:jackson-annotations:2.14.2'
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.14.2'
-    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.19.0'
+    // Migration
+    implementation "io.ebean:ebean-ddl-generator"
 
-    // logging
-    implementation 'org.apache.logging.log4j:log4j-core:2.25.4'
-    implementation 'org.apache.logging.log4j:log4j-slf4j2-impl:2.24.1'
+    // JSON
+    implementation "io.ebean:ebean-jackson-mapper"
+    implementation "com.fasterxml.jackson.core:jackson-databind"
+    implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310"
+
+    // Logging
+    implementation "org.apache.logging.log4j:log4j-core"
+    implementation "org.apache.logging.log4j:log4j-slf4j2-impl"
 
     // rate limiting client
-    implementation 'com.bucket4j:bucket4j_jdk17-core:8.13.1'
+    implementation "com.bucket4j:bucket4j_jdk17-core:8.13.1"
     // discord
-    implementation 'net.dv8tion:JDA:5.5.1'
+    implementation "net.dv8tion:JDA:5.5.1"
     // fuzzy string matching
-    implementation 'me.xdrop:fuzzywuzzy:1.4.0'
+    implementation "me.xdrop:fuzzywuzzy:1.4.0"
     // charts
-    implementation 'org.jfree:jfreechart:1.5.4'
+    implementation "org.jfree:jfreechart:1.5.4"
 
     // apple
-    implementation 'discord.util:discorddcf:2.0-SNAPSHOT'
-    implementation 'apple.lib:AppleModules:2.0-SNAPSHOT'
+    implementation "discord.util:discorddcf:2.0-SNAPSHOT"
+    implementation "apple.lib:AppleModules:2.0-SNAPSHOT"
     implementation "apple.utilities:AppleUtilities:1.4-SNAPSHOT"
-    implementation 'apple.lib:AppleEbeanDatabase:1.1-SNAPSHOT'
+    implementation "apple.lib:AppleEbeanDatabase:${ebean_version}-SNAPSHOT"
 }
-mainClassName = 'com.ambrosia.loans.Ambrosia'
+application {
+    mainClass = 'com.ambrosia.loans.Ambrosia'
+}
 
 shadowJar {
+
     manifest {
         attributes 'Multi-Release': true
     }

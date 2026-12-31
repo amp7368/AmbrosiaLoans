@@ -4,11 +4,11 @@ import com.ambrosia.loans.discord.DiscordBot;
 import discord.util.dcf.util.message.DiscordMessageId;
 import discord.util.dcf.util.message.IDiscordMessageId;
 import io.ebean.Model;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Id;
-import javax.persistence.ManyToOne;
-import javax.persistence.Table;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import net.dv8tion.jda.api.entities.Message;
 
 @Entity
@@ -34,13 +34,13 @@ public class DMessageId extends Model implements IDiscordMessageId {
     }
 
     @Override
-    public long getChannelId() {
-        return channelId;
+    public long getServerId() {
+        return serverId;
     }
 
     @Override
-    public long getServerId() {
-        return serverId;
+    public long getChannelId() {
+        return channelId;
     }
 
     @Override
