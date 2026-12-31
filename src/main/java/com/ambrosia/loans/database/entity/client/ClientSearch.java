@@ -67,7 +67,7 @@ public class ClientSearch {
         Stream<DClient> clients = new QDClient()
             .fetch("nameHistory")
             .setUseQueryCache(true)
-            .setReadOnly(true)
+            .setUnmodifiable(true)
             .findStream();
 
         return clients.parallel()

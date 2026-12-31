@@ -3,9 +3,9 @@ package com.ambrosia.loans.database.account;
 import com.ambrosia.loans.Bank;
 import com.ambrosia.loans.database.account.base.AccountEventType;
 import com.ambrosia.loans.database.entity.client.DClient;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import java.time.Instant;
-import javax.persistence.Entity;
-import javax.persistence.Table;
 
 @Entity
 @Table(name = "client_invest_snapshot")

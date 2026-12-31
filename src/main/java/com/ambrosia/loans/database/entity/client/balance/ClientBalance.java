@@ -2,10 +2,10 @@ package com.ambrosia.loans.database.entity.client.balance;
 
 import com.ambrosia.loans.util.emerald.Emeralds;
 import io.ebean.annotation.Index;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
 import java.sql.Timestamp;
 import java.time.Instant;
-import javax.persistence.Column;
-import javax.persistence.Embeddable;
 import org.jetbrains.annotations.NotNull;
 
 @Embeddable

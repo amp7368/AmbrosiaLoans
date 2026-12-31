@@ -7,16 +7,16 @@ import com.ambrosia.loans.database.account.loan.interest.standard.DStandardInter
 import com.ambrosia.loans.database.version.ApiVersionList.ApiVersionListLoan;
 import io.ebean.Model;
 import io.ebean.annotation.History;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Id;
-import javax.persistence.ManyToOne;
-import javax.persistence.Table;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

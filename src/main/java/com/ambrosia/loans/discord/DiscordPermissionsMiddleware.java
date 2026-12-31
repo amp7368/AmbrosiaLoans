@@ -14,7 +14,9 @@ public class DiscordPermissionsMiddleware<Cmd extends DCFAbstractCommand<?> & Co
         if (!(cmd instanceof CommandCheckPermission)) {
             throw new IllegalStateException(cmd + " does not implement CommandCheckPermission");
         }
-        preInit((Cmd) cmd);
+        @SuppressWarnings("unchecked")
+        Cmd castedCmd = (Cmd) cmd;
+        preInit(castedCmd);
     }
 
     public void preInit(Cmd cmd) {

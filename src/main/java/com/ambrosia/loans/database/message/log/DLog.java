@@ -7,14 +7,14 @@ import com.ambrosia.loans.util.exception.StackTraceUtils;
 import io.ebean.Model;
 import io.ebean.annotation.DbDefault;
 import io.ebean.annotation.DbJson;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import java.sql.Timestamp;
 import java.util.Map;
 import java.util.UUID;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Id;
-import javax.persistence.ManyToOne;
-import javax.persistence.Table;
 import net.dv8tion.jda.api.entities.Message;
 
 @Entity

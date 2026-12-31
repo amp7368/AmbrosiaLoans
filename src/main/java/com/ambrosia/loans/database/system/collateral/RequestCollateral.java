@@ -8,13 +8,13 @@ import org.jetbrains.annotations.Nullable;
 
 public class RequestCollateral {
 
-    private final UUID id;
-    private final int index;
-    private final boolean hasImage;
+    protected UUID id;
+    protected int index;
+    protected boolean hasImage;
     @Nullable
-    private final String name;
+    protected String name;
     @Nullable
-    private final String description;
+    protected String description;
 
     public RequestCollateral(int index, boolean hasImage, @Nullable String name, @Nullable String description) {
         this.id = UUID.randomUUID();

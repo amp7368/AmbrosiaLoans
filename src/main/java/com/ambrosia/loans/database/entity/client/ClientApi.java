@@ -48,7 +48,7 @@ public interface ClientApi {
                 .discord.id.eq(discordId)
                 .setUseCache(true)
                 .setBeanCacheMode(CacheMode.ON)
-                .setReadOnly(false)
+                .setUnmodifiable(false)
                 .findOne();
         }
 
@@ -67,7 +67,7 @@ public interface ClientApi {
         static List<DClient> findAllReadOnly() {
             return new QDClient()
                 .setUseQueryCache(true)
-                .setReadOnly(true)
+                .setUnmodifiable(true)
                 .findList();
         }
 
